@@ -30,6 +30,17 @@ const App: React.FC = () => {
     setView(ViewState.DASHBOARD);
   };
 
+  const handleProfileUpdate = async (updatedProfile: UserProfile) => {
+    setIsAnalyzing(true);
+    setUserProfile(updatedProfile);
+    
+    // Re-run Gemini analysis with new data to ensure biomarkers match new stats
+    const result = await analyzeProfile(updatedProfile);
+    setAnalysis(result);
+    
+    setIsAnalyzing(false);
+  };
+
   const NavButton = ({ target, icon: Icon, label }: { target: ViewState, icon: any, label: string }) => {
     const isActive = view === target;
     return (
@@ -68,7 +79,7 @@ const App: React.FC = () => {
           </h1>
         </div>
 
-        {/* Right: User Profile Widget (Replaces Online Status) */}
+        {/* Right: User Profile Widget */}
         {userProfile ? (
             <button 
                 onClick={() => setView(ViewState.PROFILE)}
@@ -94,6 +105,14 @@ const App: React.FC = () => {
         )}
       </header>
 
+      {/* Global Loading Overlay for Re-Analysis */}
+      {isAnalyzing && view !== ViewState.ONBOARDING && (
+          <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center animate-fade-in">
+              <PrimalLogo size={64} animated className="text-primal-red mb-4" />
+              <p className="text-primal-red font-mono text-xs animate-pulse tracking-widest">UPDATING BIOLOGICAL PROFILE...</p>
+          </div>
+      )}
+
       {/* Main Content Area */}
       <main className="pt-24 px-4 max-w-5xl mx-auto min-h-screen pb-32">
         {view === ViewState.ONBOARDING && (
@@ -111,7 +130,12 @@ const App: React.FC = () => {
             {view === ViewState.RECRUITMENT && <Recruitment />}
             {view === ViewState.MEAL_PLANNER && analysis && userProfile && <MealPlanner profile={userProfile} analysis={analysis} />}
             {view === ViewState.PROFILE && analysis && userProfile && (
-              <UserProfileView profile={userProfile} analysis={analysis} onBack={() => setView(ViewState.DASHBOARD)} />
+              <UserProfileView 
+                profile={userProfile} 
+                analysis={analysis} 
+                onBack={() => setView(ViewState.DASHBOARD)}
+                onUpdateProfile={handleProfileUpdate}
+              />
             )}
           </>
         )}
